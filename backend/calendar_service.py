@@ -1,3 +1,4 @@
+
 import os
 import json
 
@@ -45,10 +46,14 @@ def get_calendar_service():
         raise ValueError("Calendar ID is missing.")
 
     # Railway / Cloud deployment
+
     if CREDENTIALS_JSON:
 
         try:
-            credentials_info = json.loads(CREDENTIALS_JSON)
+
+            credentials_info = json.loads(
+                CREDENTIALS_JSON
+            )
 
             credentials = (
                 service_account.Credentials
@@ -59,11 +64,13 @@ def get_calendar_service():
             )
 
         except (ValueError, TypeError, KeyError):
+
             raise ValueError(
                 "Invalid Google Calendar credentials environment variable."
             ) from None
 
     # Local development
+
     elif CREDENTIALS_FILE.is_file():
 
         credentials = (
@@ -75,6 +82,7 @@ def get_calendar_service():
         )
 
     else:
+
         raise FileNotFoundError(
             "Google Calendar credentials are not configured."
         )
@@ -99,6 +107,7 @@ def create_test_event():
     service = get_calendar_service()
 
     start = datetime.now(timezone.utc) + timedelta(days=1)
+
     end = start + timedelta(minutes=30)
 
     event = {
@@ -132,32 +141,48 @@ def check_availability(
     duration_minutes=30
 ):
 
-    service = get_calendar_service()
-
     if start_time.tzinfo is None:
         raise ValueError("Timezone is required.")
+
+    if duration_minutes <= 0:
+        raise ValueError("Duration must be positive.")
+
+    service = get_calendar_service()
 
     end_time = start_time + timedelta(
         minutes=duration_minutes
     )
 
-    result = service.events().list(
-        calendarId=CALENDAR_ID,
-        timeMin=start_time.isoformat(),
-        timeMax=end_time.isoformat(),
-        singleEvents=True,
-        showDeleted=False
-    ).execute()
+    page_token = None
 
-    events = result.get("items", [])
+    while True:
 
-    busy_events = [
-        event for event in events
-        if event.get("status") != "cancelled"
-        and event.get("transparency") != "transparent"
-    ]
+        result = service.events().list(
+            calendarId=CALENDAR_ID,
+            timeMin=start_time.isoformat(),
+            timeMax=end_time.isoformat(),
+            singleEvents=True,
+            showDeleted=False,
+            pageToken=page_token
+        ).execute()
 
-    return len(busy_events) == 0
+        events = result.get("items", [])
+
+        busy_events = [
+            event for event in events
+            if event.get("status") != "cancelled"
+            and event.get("transparency") != "transparent"
+        ]
+
+        if busy_events:
+            return False
+
+        page_token = result.get("nextPageToken")
+
+        if not page_token:
+            break
+
+    return True
 
 
 # ==========================================
@@ -176,9 +201,19 @@ def create_consultation_event(
     if start_time.tzinfo is None:
         raise ValueError("Timezone is required.")
 
+    if duration_minutes <= 0:
+        raise ValueError("Duration must be positive.")
+
     service = get_calendar_service()
 
+    # Deterministic event ID prevents duplicate
+    # events during sequential appointment retries.
+
     event_id = UUID(str(appointment_id)).hex
+
+    # ======================================
+    # CHECK EXISTING EVENT
+    # ======================================
 
     try:
 
@@ -191,11 +226,29 @@ def create_consultation_event(
 
             return {
                 "success": False,
-                "error": "Existing event was cancelled."
+                "error_code": "EVENT_CANCELLED",
+                "error": "Existing event was cancelled.",
+                "retryable": False
             }
 
+        if existing.get("status") != "confirmed":
+
+            return {
+                "success": False,
+                "error_code": "EVENT_NOT_CONFIRMED",
+                "error": "Existing Calendar event is not confirmed.",
+                "event_id": existing.get("id"),
+                "status": existing.get("status"),
+                "retryable": True
+            }
+
+        print(
+            "[CALENDAR] Existing confirmed event retrieved.",
+            flush=True
+        )
+
         return {
-            "success": existing.get("status") == "confirmed",
+            "success": True,
             "event_id": existing["id"],
             "event_link": existing.get("htmlLink"),
             "status": existing.get("status")
@@ -206,22 +259,43 @@ def create_consultation_event(
         if e.resp.status != 404:
             raise
 
+    # ======================================
+    # VALIDATE APPOINTMENT TIME
+    # ======================================
+
     if start_time <= datetime.now(timezone.utc):
 
         return {
             "success": False,
-            "error": "Appointment must be in the future."
+            "error_code": "INVALID_APPOINTMENT_TIME",
+            "error": "Appointment must be in the future.",
+            "retryable": False
         }
+
+    # ======================================
+    # CHECK SLOT AVAILABILITY
+    # ======================================
 
     if not check_availability(
         start_time,
         duration_minutes
     ):
 
+        print(
+            "[CALENDAR] Requested time slot is unavailable.",
+            flush=True
+        )
+
         return {
             "success": False,
-            "error": "Requested time slot is unavailable."
+            "error_code": "SLOT_UNAVAILABLE",
+            "error": "Requested time slot is unavailable.",
+            "retryable": False
         }
+
+    # ======================================
+    # CREATE GOOGLE CALENDAR EVENT
+    # ======================================
 
     end_time = start_time + timedelta(
         minutes=duration_minutes
@@ -247,8 +321,25 @@ def create_consultation_event(
         sendUpdates="none"
     ).execute()
 
+    if result.get("status") != "confirmed":
+
+        return {
+            "success": False,
+            "error_code": "EVENT_NOT_CONFIRMED",
+            "error": "Calendar event confirmation is pending.",
+            "event_id": result.get("id"),
+            "event_link": result.get("htmlLink"),
+            "status": result.get("status"),
+            "retryable": True
+        }
+
+    print(
+        "[CALENDAR] Consultation event confirmed.",
+        flush=True
+    )
+
     return {
-        "success": result.get("status") == "confirmed",
+        "success": True,
         "event_id": result["id"],
         "event_link": result.get("htmlLink"),
         "status": result.get("status")
@@ -283,6 +374,13 @@ if __name__ == "__main__":
 
         print("Test mode:", TEST_MODE)
         print("Calendar API connection: Verified")
+
+        print("[ENABLED] Calendar availability checking")
+        print("[ENABLED] Paginated event checking")
+        print("[ENABLED] Existing event retrieval")
+        print("[ENABLED] Sequential duplicate event protection")
+        print("[ENABLED] Structured booking error codes")
+        print("[ENABLED] Safe diagnostic logging")
 
     except Exception as e:
 

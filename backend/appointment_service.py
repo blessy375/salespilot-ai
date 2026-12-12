@@ -29,6 +29,7 @@ def confirm_appointment(appointment_id):
         )
 
         if not result.data:
+
             return {
                 "success": False,
                 "error": "Appointment not found."
@@ -36,30 +37,42 @@ def confirm_appointment(appointment_id):
 
         appointment = result.data[0]
 
+        # ======================================
+        # VALIDATE CUSTOMER
+        # ======================================
+
         stage = "validate_lead"
 
         lead = get_lead(appointment["lead_id"])
 
         if lead["opted_out"]:
+
             return {
                 "success": False,
                 "error": "Customer has opted out."
             }
 
         if lead.get("source") != "test":
+
             return {
                 "success": False,
                 "error": "Only synthetic test leads are enabled."
             }
 
-        # Handle already confirmed appointments
+        # ======================================
+        # EXISTING CONFIRMED APPOINTMENT
+        # ======================================
 
         if appointment["status"] == "confirmed":
 
             if not appointment.get("calendar_event_id"):
+
                 return {
                     "success": False,
-                    "error": "Confirmed appointment has no calendar event ID."
+                    "error": (
+                        "Confirmed appointment has no "
+                        "calendar event ID."
+                    )
                 }
 
             print(
@@ -78,12 +91,17 @@ def confirm_appointment(appointment_id):
             }
 
         if appointment["status"] != "pending":
+
             return {
                 "success": False,
+                "appointment_id": appointment_id,
+                "status": appointment["status"],
                 "error": "Appointment is not pending."
             }
 
-        # Parse appointment datetime
+        # ======================================
+        # PARSE APPOINTMENT DATETIME
+        # ======================================
 
         stage = "parse_datetime"
 
@@ -91,7 +109,9 @@ def confirm_appointment(appointment_id):
             appointment["scheduled_at"]
         )
 
-        # Create Google Calendar event
+        # ======================================
+        # GOOGLE CALENDAR CONFIRMATION
+        # ======================================
 
         stage = "calendar_confirmation"
 
@@ -106,21 +126,98 @@ def confirm_appointment(appointment_id):
             duration_minutes=appointment["duration_minutes"]
         )
 
+        # ======================================
+        # AUTOMATIC FAILURE RECOVERY
+        # ======================================
+
         if not calendar_result.get("success"):
 
+            error_code = calendar_result.get(
+                "error_code"
+            )
+
+            # Release only definitively unavailable
+            # appointment slots.
+
+            if error_code == "SLOT_UNAVAILABLE":
+
+                stage = "release_unavailable_appointment"
+
+                released = (
+                    supabase.table("appointments")
+                    .update({
+                        "status": "cancelled"
+                    })
+                    .eq("id", appointment_id)
+                    .eq("lead_id", appointment["lead_id"])
+                    .eq("status", "pending")
+                    .is_("calendar_event_id", "null")
+                    .execute()
+                )
+
+                if not released.data:
+
+                    print(
+                        "[APPOINTMENT ERROR] "
+                        "Unable to release pending appointment.",
+                        flush=True
+                    )
+
+                    return {
+                        "success": False,
+                        "appointment_id": appointment_id,
+                        "error_code": "RELEASE_FAILED",
+                        "error": (
+                            "The requested slot is unavailable, "
+                            "but the pending appointment could "
+                            "not be released."
+                        ),
+                        "alternative_booking_allowed": False
+                    }
+
+                print(
+                    "[APPOINTMENT] Unavailable slot "
+                    "automatically released.",
+                    flush=True
+                )
+
+                return {
+                    "success": False,
+                    "appointment_id": appointment_id,
+                    "error_code": "SLOT_UNAVAILABLE",
+                    "error": (
+                        "Requested time slot is unavailable. "
+                        "Please choose another date or time."
+                    ),
+                    "status": "cancelled",
+                    "retryable": False,
+                    "alternative_booking_allowed": True
+                }
+
+            # Preserve pending appointments for
+            # uncertain or temporary Calendar failures.
+
             print(
-                "[APPOINTMENT ERROR] Calendar returned unsuccessful status.",
+                "[APPOINTMENT ERROR] "
+                "Calendar confirmation unsuccessful.",
                 flush=True
             )
 
-            return calendar_result
+            return {
+                **calendar_result,
+                "appointment_id": appointment_id,
+                "status": "pending",
+                "alternative_booking_allowed": False
+            }
 
         print(
             "[APPOINTMENT] Google Calendar event confirmed.",
             flush=True
         )
 
-        # Update appointment in Supabase
+        # ======================================
+        # SUPABASE APPOINTMENT SYNCHRONIZATION
+        # ======================================
 
         stage = "database_synchronization"
 
@@ -144,13 +241,17 @@ def confirm_appointment(appointment_id):
 
             return {
                 "success": False,
+                "appointment_id": appointment_id,
+                "error_code": "DATABASE_SYNC_FAILED",
                 "error": (
                     "Calendar event exists, "
                     "but database synchronization failed."
                 )
             }
 
-        # Convert qualified lead
+        # ======================================
+        # AUTOMATIC LEAD CONVERSION
+        # ======================================
 
         stage = "lead_conversion"
 
@@ -175,26 +276,32 @@ def confirm_appointment(appointment_id):
                 "success": False,
                 "appointment_id": appointment_id,
                 "status": "confirmed",
+                "error_code": "LEAD_CONVERSION_FAILED",
                 "error": (
                     "Calendar booking confirmed, "
                     "but lead conversion failed."
                 )
             }
 
-        # Cancel unnecessary pending follow-ups
+        # ======================================
+        # CANCEL UNNECESSARY FOLLOW-UPS
+        # ======================================
 
         stage = "cancel_follow_ups"
 
-        supabase.table("follow_ups").update({
-            "status": "cancelled"
-        }).eq(
-            "lead_id", appointment["lead_id"]
-        ).eq(
-            "status", "pending"
-        ).execute()
+        (
+            supabase.table("follow_ups")
+            .update({
+                "status": "cancelled"
+            })
+            .eq("lead_id", appointment["lead_id"])
+            .eq("status", "pending")
+            .execute()
+        )
 
         print(
-            "[APPOINTMENT] Confirmation and lead conversion successful.",
+            "[APPOINTMENT] Confirmation and lead "
+            "conversion successful.",
             flush=True
         )
 
@@ -232,6 +339,8 @@ def confirm_appointment(appointment_id):
 
         return {
             "success": False,
+            "appointment_id": appointment_id,
+            "error_code": "APPOINTMENT_CONFIRMATION_ERROR",
             "error": error_type,
             "stage": stage,
             "http_status": http_status,
@@ -254,6 +363,10 @@ if __name__ == "__main__":
     print("[ENABLED] Existing appointment retrieval")
     print("[ENABLED] Automatic lead conversion")
     print("[ENABLED] Follow-up cancellation")
+    print("[ENABLED] Structured error handling")
+    print("[ENABLED] Automatic unavailable-slot recovery")
+    print("[ENABLED] Alternative appointment booking")
+    print("[ENABLED] Pending appointment protection")
     print("[ENABLED] Safe diagnostic logging")
 
     print("\nAppointment service loaded successfully.")

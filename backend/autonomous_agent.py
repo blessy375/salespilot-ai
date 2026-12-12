@@ -267,25 +267,35 @@ def run_agent(lead_id: str, message: str):
             customer-approved date and time.
 
             Use ISO 8601 format with timezone offset.
-            Only report confirmation after the calendar API
-            and database synchronization succeed.
+
+            If the requested slot is unavailable, ask the
+            customer to choose another date or time.
+
+            Never select an alternative time without explicit
+            customer approval.
+
+            Only report successful booking after Calendar
+            confirmation and database synchronization succeed.
             """
 
             current_lead = get_lead(lead_id)
 
             if current_lead["opted_out"]:
+
                 result = {
                     "success": False,
                     "error": "Customer has opted out."
                 }
 
             elif current_lead.get("source") != "test":
+
                 result = {
                     "success": False,
                     "error": "Only synthetic test bookings are enabled."
                 }
 
             else:
+
                 booking = book_consultation(
                     lead_id=lead_id,
                     scheduled_at=scheduled_at,
@@ -293,7 +303,9 @@ def run_agent(lead_id: str, message: str):
                 )
 
                 if not booking.get("success"):
+
                     result = {
+                        **booking,
                         "success": False,
                         "error": booking.get(
                             "error",
@@ -302,26 +314,59 @@ def run_agent(lead_id: str, message: str):
                     }
 
                 else:
+
                     appointment_id = booking["appointment_id"]
 
                     confirmation = confirm_appointment(
                         appointment_id
                     )
 
-                    if not confirmation.get("success"):
-                        result = {
-                            "success": False,
-                            "appointment_id": appointment_id,
-                            "status": "pending",
-                            "error": confirmation.get("error"),
-                            "message": (
-                                "Calendar confirmation failed. "
-                                "The appointment is not confirmed."
-                            )
-                        }
+                    if confirmation.get("success"):
+
+                        result = confirmation
 
                     else:
-                        result = confirmation
+
+                        result = {
+                            **confirmation,
+                            "success": False,
+                            "appointment_id": appointment_id
+                        }
+
+                        error_code = confirmation.get(
+                            "error_code"
+                        )
+
+                        if (
+                            error_code == "SLOT_UNAVAILABLE"
+                            and confirmation.get(
+                                "alternative_booking_allowed"
+                            ) is True
+                        ):
+
+                            result["status"] = "cancelled"
+
+                            result["message"] = (
+                                "The requested time slot is unavailable. "
+                                "The pending appointment has been released. "
+                                "Please choose another date or time."
+                            )
+
+                        elif confirmation.get("status") == "confirmed":
+
+                            result["message"] = (
+                                "The Calendar appointment is confirmed, "
+                                "but internal processing is incomplete. "
+                                "Do not create another appointment."
+                            )
+
+                        else:
+
+                            result["message"] = (
+                                "Appointment confirmation could not "
+                                "be fully verified. Do not claim a "
+                                "successful booking or create a duplicate."
+                            )
 
             executed_tools.append({
                 "tool": "request_consultation",
@@ -331,7 +376,6 @@ def run_agent(lead_id: str, message: str):
             appointment_results.append(result)
 
             return result
-
         # ==========================================
         # TOOL 6: Autonomous follow-up scheduling
         # ==========================================
@@ -596,7 +640,10 @@ COMMUNICATION RULES:
                 None
             )
 
+            latest = appointment_results[-1]
+
             if confirmed:
+
                 answer = (
                     "Your demonstration consultation has "
                     "been confirmed in Google Calendar.\n\n"
@@ -605,16 +652,52 @@ COMMUNICATION RULES:
                     + "\n\nNo customer invitation has been sent."
                 )
 
-            else:
+            elif latest.get("status") == "confirmed":
+
                 answer = (
-                    "Your consultation booking has not been "
-                    "confirmed. "
+                    "Your consultation has been confirmed "
+                    "in Google Calendar. However, internal "
+                    "processing is incomplete. Please do not "
+                    "submit another booking request."
+                )
+
+            elif (
+                latest.get("error_code") == "SLOT_UNAVAILABLE"
+                and latest.get(
+                    "alternative_booking_allowed"
+                ) is True
+            ):
+
+                answer = (
+                    "The requested consultation time is "
+                    "unavailable.\n\n"
+                    "Your pending appointment has been "
+                    "automatically released.\n\n"
+                    "Please provide another preferred date "
+                    "and time, including your timezone."
+                )
+
+            elif latest.get("error_code") == "RELEASE_FAILED":
+
+                answer = (
+                    "The requested consultation time is "
+                    "unavailable, but the pending appointment "
+                    "could not be released automatically.\n\n"
+                    "Please contact support before requesting "
+                    "another appointment."
+                )
+
+            else:
+
+                answer = (
+                    "Your consultation booking could not "
+                    "be fully verified.\n\n"
                     + str(
-                        appointment_results[-1].get(
-                            "error",
-                            "Calendar confirmation is unavailable."
-                        )
+                        latest.get("error")
+                        or "Calendar confirmation is unavailable."
                     )
+                    + "\n\nPlease do not assume the appointment "
+                    "is confirmed."
                 )
 
         else:
