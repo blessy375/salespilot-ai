@@ -881,6 +881,6 @@ if __name__ == "__main__":
                 review_required=True
             )
 
-        time.sleep(2)
+        time.sleep(65)
 
     export_results()

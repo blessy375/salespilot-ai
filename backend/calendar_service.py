@@ -1,16 +1,25 @@
 import os
+import json
+
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from dotenv import load_dotenv
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
 CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID")
+
+CREDENTIALS_JSON = os.getenv(
+    "GOOGLE_CALENDAR_CREDENTIALS_JSON"
+)
 
 CREDENTIALS_FILE = BASE_DIR / os.getenv(
     "GOOGLE_CALENDAR_CREDENTIALS",
@@ -26,17 +35,49 @@ SCOPES = [
 ]
 
 
+# ==========================================
+# GOOGLE CALENDAR AUTHENTICATION
+# ==========================================
+
 def get_calendar_service():
+
     if not CALENDAR_ID:
         raise ValueError("Calendar ID is missing.")
 
-    if not CREDENTIALS_FILE.exists():
-        raise FileNotFoundError("Credentials file not found.")
+    # Railway / Cloud deployment
+    if CREDENTIALS_JSON:
 
-    credentials = service_account.Credentials.from_service_account_file(
-        str(CREDENTIALS_FILE),
-        scopes=SCOPES
-    )
+        try:
+            credentials_info = json.loads(CREDENTIALS_JSON)
+
+            credentials = (
+                service_account.Credentials
+                .from_service_account_info(
+                    credentials_info,
+                    scopes=SCOPES
+                )
+            )
+
+        except (ValueError, TypeError, KeyError):
+            raise ValueError(
+                "Invalid Google Calendar credentials environment variable."
+            ) from None
+
+    # Local development
+    elif CREDENTIALS_FILE.is_file():
+
+        credentials = (
+            service_account.Credentials
+            .from_service_account_file(
+                str(CREDENTIALS_FILE),
+                scopes=SCOPES
+            )
+        )
+
+    else:
+        raise FileNotFoundError(
+            "Google Calendar credentials are not configured."
+        )
 
     return build(
         "calendar",
@@ -46,7 +87,12 @@ def get_calendar_service():
     )
 
 
+# ==========================================
+# TEST EVENT
+# ==========================================
+
 def create_test_event():
+
     if not TEST_MODE:
         raise ValueError("Test mode must be enabled.")
 
@@ -75,13 +121,25 @@ def create_test_event():
     ).execute()
 
     return result
-def check_availability(start_time, duration_minutes=30):
+
+
+# ==========================================
+# CHECK CALENDAR AVAILABILITY
+# ==========================================
+
+def check_availability(
+    start_time,
+    duration_minutes=30
+):
+
     service = get_calendar_service()
 
     if start_time.tzinfo is None:
         raise ValueError("Timezone is required.")
 
-    end_time = start_time + timedelta(minutes=duration_minutes)
+    end_time = start_time + timedelta(
+        minutes=duration_minutes
+    )
 
     result = service.events().list(
         calendarId=CALENDAR_ID,
@@ -102,13 +160,15 @@ def check_availability(start_time, duration_minutes=30):
     return len(busy_events) == 0
 
 
+# ==========================================
+# CREATE CONSULTATION EVENT
+# ==========================================
+
 def create_consultation_event(
     appointment_id,
     start_time,
     duration_minutes=30
 ):
-    from uuid import UUID
-    from googleapiclient.errors import HttpError
 
     if not TEST_MODE:
         raise ValueError("Only test bookings are enabled.")
@@ -121,35 +181,43 @@ def create_consultation_event(
     event_id = UUID(str(appointment_id)).hex
 
     try:
+
         existing = service.events().get(
             calendarId=CALENDAR_ID,
             eventId=event_id
         ).execute()
 
         if existing.get("status") == "cancelled":
+
             return {
                 "success": False,
                 "error": "Existing event was cancelled."
             }
 
         return {
-            "success": True,
+            "success": existing.get("status") == "confirmed",
             "event_id": existing["id"],
             "event_link": existing.get("htmlLink"),
             "status": existing.get("status")
         }
 
     except HttpError as e:
+
         if e.resp.status != 404:
             raise
 
     if start_time <= datetime.now(timezone.utc):
+
         return {
             "success": False,
             "error": "Appointment must be in the future."
         }
 
-    if not check_availability(start_time, duration_minutes):
+    if not check_availability(
+        start_time,
+        duration_minutes
+    ):
+
         return {
             "success": False,
             "error": "Requested time slot is unavailable."
@@ -186,16 +254,39 @@ def create_consultation_event(
         "status": result.get("status")
     }
 
-if __name__ == "__main__":
-    try:
-        event = create_test_event()
 
+# ==========================================
+# MODULE VERIFICATION
+# ==========================================
+
+if __name__ == "__main__":
+
+    try:
+
+        service = get_calendar_service()
+
+        service.events().list(
+            calendarId=CALENDAR_ID,
+            maxResults=1
+        ).execute()
+
+        print("=" * 60)
         print("GOOGLE CALENDAR INTEGRATION SUCCESSFUL")
-        print("Event ID:", event["id"])
-        print("Event Title:", event["summary"])
-        print("Event Link:", event.get("htmlLink"))
-        print("Status:", event.get("status"))
+        print("=" * 60)
+
+        print(
+            "Credential mode:",
+            "Cloud Environment Variable"
+            if CREDENTIALS_JSON
+            else "Local JSON File"
+        )
+
+        print("Test mode:", TEST_MODE)
+        print("Calendar API connection: Verified")
 
     except Exception as e:
+
         print("CALENDAR INTEGRATION FAILED")
-        print(str(e))
+        print("Error type:", type(e).__name__)
+
+        raise SystemExit(1) from None
