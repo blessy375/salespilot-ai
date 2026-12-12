@@ -4,6 +4,10 @@ from database import supabase
 from agent_tools import get_lead
 
 
+# ==========================================
+# DATETIME PARSER
+# ==========================================
+
 def parse_datetime(value: str):
     dt = datetime.fromisoformat(
         value.replace("Z", "+00:00")
@@ -16,6 +20,10 @@ def parse_datetime(value: str):
 
     return dt.astimezone(timezone.utc)
 
+
+# ==========================================
+# CONSULTATION BOOKING
+# ==========================================
 
 def book_consultation(
     lead_id: str,
@@ -30,9 +38,16 @@ def book_consultation(
             "error": "Customer has opted out."
         }
 
+    if lead.get("source") != "test":
+        return {
+            "success": False,
+            "error": "Only synthetic test bookings are enabled."
+        }
+
     try:
         appointment_time = parse_datetime(scheduled_at)
-    except ValueError:
+
+    except (ValueError, TypeError, AttributeError):
         return {
             "success": False,
             "error": "Invalid appointment datetime."
@@ -44,6 +59,8 @@ def book_consultation(
             "error": "Appointment must be in the future."
         }
 
+    # Check for existing active appointments
+
     existing = (
         supabase.table("appointments")
         .select("*")
@@ -52,12 +69,42 @@ def book_consultation(
         .execute()
     ).data or []
 
+    # Retrieve existing appointment for safe retry
+
     if existing:
+
+        for appointment in existing:
+
+            existing_time = parse_datetime(
+                appointment["scheduled_at"]
+            )
+
+            if existing_time == appointment_time:
+
+                return {
+                    "success": True,
+                    "appointment_id": appointment["id"],
+                    "scheduled_at": appointment["scheduled_at"],
+                    "status": appointment["status"],
+                    "calendar_event_id": appointment.get(
+                        "calendar_event_id"
+                    ),
+                    "message": (
+                        "Existing appointment retrieved."
+                    )
+                }
+
+        # Prevent duplicate or conflicting bookings
+
         return {
             "success": False,
-            "error": "An active appointment already exists.",
+            "error": (
+                "An active appointment exists at a different time."
+            ),
             "appointment": existing[0]
         }
+
+    # Create a new pending appointment
 
     result = (
         supabase.table("appointments")
@@ -90,6 +137,10 @@ def book_consultation(
         )
     }
 
+
+# ==========================================
+# AUTONOMOUS FOLLOW-UP SCHEDULING
+# ==========================================
 
 def schedule_follow_up(
     lead_id: str,
@@ -127,6 +178,8 @@ def schedule_follow_up(
             "success": False,
             "error": "Delay must be between 1 and 168 hours."
         }
+
+    # Prevent duplicate active follow-ups
 
     existing = (
         supabase.table("follow_ups")
@@ -183,7 +236,12 @@ def schedule_follow_up(
     }
 
 
+# ==========================================
+# CANCEL FOLLOW-UPS
+# ==========================================
+
 def cancel_follow_ups(lead_id: str):
+
     get_lead(lead_id)
 
     result = (
@@ -200,7 +258,12 @@ def cancel_follow_ups(lead_id: str):
     }
 
 
+# ==========================================
+# MODULE VERIFICATION
+# ==========================================
+
 if __name__ == "__main__":
+
     print("=" * 60)
     print("SALESPILOT AI - SCHEDULING TOOLS")
     print("=" * 60)
@@ -208,5 +271,10 @@ if __name__ == "__main__":
     print("[LOADED] book_consultation")
     print("[LOADED] schedule_follow_up")
     print("[LOADED] cancel_follow_ups")
+
+    print("[ENABLED] Existing appointment retry")
+    print("[ENABLED] Sequential duplicate booking prevention")
+    print("[ENABLED] Customer consent validation")
+    print("[ENABLED] Synthetic booking protection")
 
     print("\nScheduling tools loaded successfully.")

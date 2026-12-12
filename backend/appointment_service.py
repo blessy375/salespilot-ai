@@ -1,16 +1,32 @@
+
 from database import supabase
 from agent_tools import get_lead
 from scheduling_tools import parse_datetime
 from calendar_service import create_consultation_event
 
 
+# ==========================================
+# APPOINTMENT CONFIRMATION
+# ==========================================
+
 def confirm_appointment(appointment_id):
+
+    stage = "retrieve_appointment"
+
     try:
-        result = supabase.table("appointments") \
-            .select("*") \
-            .eq("id", appointment_id) \
-            .limit(1) \
+
+        print(
+            f"[APPOINTMENT] Confirmation started: {appointment_id}",
+            flush=True
+        )
+
+        result = (
+            supabase.table("appointments")
+            .select("*")
+            .eq("id", appointment_id)
+            .limit(1)
             .execute()
+        )
 
         if not result.data:
             return {
@@ -19,6 +35,9 @@ def confirm_appointment(appointment_id):
             }
 
         appointment = result.data[0]
+
+        stage = "validate_lead"
+
         lead = get_lead(appointment["lead_id"])
 
         if lead["opted_out"]:
@@ -33,9 +52,27 @@ def confirm_appointment(appointment_id):
                 "error": "Only synthetic test leads are enabled."
             }
 
+        # Handle already confirmed appointments
+
         if appointment["status"] == "confirmed":
+
+            if not appointment.get("calendar_event_id"):
+                return {
+                    "success": False,
+                    "error": "Confirmed appointment has no calendar event ID."
+                }
+
+            print(
+                "[APPOINTMENT] Already confirmed.",
+                flush=True
+            )
+
             return {
                 "success": True,
+                "appointment_id": appointment_id,
+                "calendar_event_id": appointment["calendar_event_id"],
+                "scheduled_at": appointment["scheduled_at"],
+                "status": "confirmed",
                 "appointment": appointment,
                 "message": "Appointment already confirmed."
             }
@@ -46,8 +83,21 @@ def confirm_appointment(appointment_id):
                 "error": "Appointment is not pending."
             }
 
+        # Parse appointment datetime
+
+        stage = "parse_datetime"
+
         start_time = parse_datetime(
             appointment["scheduled_at"]
+        )
+
+        # Create Google Calendar event
+
+        stage = "calendar_confirmation"
+
+        print(
+            "[APPOINTMENT] Requesting Google Calendar confirmation.",
+            flush=True
         )
 
         calendar_result = create_consultation_event(
@@ -56,33 +106,97 @@ def confirm_appointment(appointment_id):
             duration_minutes=appointment["duration_minutes"]
         )
 
-        if not calendar_result["success"]:
+        if not calendar_result.get("success"):
+
+            print(
+                "[APPOINTMENT ERROR] Calendar returned unsuccessful status.",
+                flush=True
+            )
+
             return calendar_result
 
-        updated = supabase.table("appointments").update({
-            "calendar_event_id": calendar_result["event_id"],
-            "status": "confirmed"
-        }).eq("id", appointment_id).eq(
-            "status", "pending"
-        ).execute()
+        print(
+            "[APPOINTMENT] Google Calendar event confirmed.",
+            flush=True
+        )
+
+        # Update appointment in Supabase
+
+        stage = "database_synchronization"
+
+        updated = (
+            supabase.table("appointments")
+            .update({
+                "calendar_event_id": calendar_result["event_id"],
+                "status": "confirmed"
+            })
+            .eq("id", appointment_id)
+            .eq("status", "pending")
+            .execute()
+        )
 
         if not updated.data:
+
+            print(
+                "[APPOINTMENT ERROR] Database synchronization failed.",
+                flush=True
+            )
+
             return {
                 "success": False,
-                "error": "Calendar event exists, but database synchronization failed."
+                "error": (
+                    "Calendar event exists, "
+                    "but database synchronization failed."
+                )
             }
 
-        supabase.table("leads").update({
-            "status": "converted"
-        }).eq("id", appointment["lead_id"]).eq(
-            "opted_out", False
-        ).execute()
+        # Convert qualified lead
+
+        stage = "lead_conversion"
+
+        converted = (
+            supabase.table("leads")
+            .update({
+                "status": "converted"
+            })
+            .eq("id", appointment["lead_id"])
+            .eq("opted_out", False)
+            .execute()
+        )
+
+        if not converted.data:
+
+            print(
+                "[APPOINTMENT ERROR] Lead conversion failed.",
+                flush=True
+            )
+
+            return {
+                "success": False,
+                "appointment_id": appointment_id,
+                "status": "confirmed",
+                "error": (
+                    "Calendar booking confirmed, "
+                    "but lead conversion failed."
+                )
+            }
+
+        # Cancel unnecessary pending follow-ups
+
+        stage = "cancel_follow_ups"
 
         supabase.table("follow_ups").update({
             "status": "cancelled"
-        }).eq("lead_id", appointment["lead_id"]).eq(
+        }).eq(
+            "lead_id", appointment["lead_id"]
+        ).eq(
             "status", "pending"
         ).execute()
+
+        print(
+            "[APPOINTMENT] Confirmation and lead conversion successful.",
+            flush=True
+        )
 
         return {
             "success": True,
@@ -94,13 +208,52 @@ def confirm_appointment(appointment_id):
             "message": "Test consultation booking confirmed."
         }
 
+    # ==========================================
+    # SAFE ERROR LOGGING
+    # ==========================================
+
     except Exception as e:
+
+        error_type = type(e).__name__
+
+        http_status = getattr(
+            getattr(e, "resp", None),
+            "status",
+            None
+        )
+
+        print(
+            f"[APPOINTMENT ERROR] "
+            f"Stage={stage} | "
+            f"Type={error_type} | "
+            f"HTTP Status={http_status}",
+            flush=True
+        )
+
         return {
             "success": False,
-            "error": type(e).__name__,
+            "error": error_type,
+            "stage": stage,
+            "http_status": http_status,
             "message": "Appointment confirmation failed."
         }
 
 
+# ==========================================
+# MODULE VERIFICATION
+# ==========================================
+
 if __name__ == "__main__":
-    print("Appointment service loaded successfully.")
+
+    print("=" * 60)
+    print("SALESPILOT AI - APPOINTMENT SERVICE")
+    print("=" * 60)
+
+    print("[LOADED] Appointment confirmation")
+    print("[ENABLED] Google Calendar integration")
+    print("[ENABLED] Existing appointment retrieval")
+    print("[ENABLED] Automatic lead conversion")
+    print("[ENABLED] Follow-up cancellation")
+    print("[ENABLED] Safe diagnostic logging")
+
+    print("\nAppointment service loaded successfully.")
