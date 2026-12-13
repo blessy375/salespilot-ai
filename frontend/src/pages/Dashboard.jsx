@@ -32,14 +32,14 @@ import {
 import { getAnalytics } from '../services/api'
 
 const COLORS = [
-  '#6366f1',
-  '#22c55e',
-  '#38bdf8',
-  '#f59e0b',
-  '#a855f7',
-  '#ef4444',
-  '#64748b',
-  '#14b8a6'
+  '#F9AFAF',
+  '#A7C4D9',
+  '#F8E5D8',
+  '#4B79A1',
+  '#8FB8A6',
+  '#D88D91',
+  '#7898B3',
+  '#6FADA7'
 ]
 
 function StatCard({ title, value, icon: Icon, color, description }) {
@@ -48,7 +48,7 @@ function StatCard({ title, value, icon: Icon, color, description }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
-      className="rounded-2xl border border-white/10 bg-[#111827]/80 p-5 backdrop-blur-xl transition-colors hover:border-indigo-500/30"
+      className="rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5 backdrop-blur-xl transition-colors hover:border-pink-500/30"
     >
       <div className="flex items-center justify-between">
         <div
@@ -84,7 +84,7 @@ function StatCard({ title, value, icon: Icon, color, description }) {
 
 function ChartCard({ title, description, children }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-white/10 bg-[#111827]/80 p-6">
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-6">
       <h3 className="text-lg font-semibold text-white">
         {title}
       </h3>
@@ -99,10 +99,10 @@ function ChartCard({ title, description, children }) {
 }
 
 const tooltipStyle = {
-  backgroundColor: '#111827',
-  border: '1px solid #334155',
+  backgroundColor: 'rgba(11, 22, 40, 0.96)',
+  border: '1px solid rgba(167, 196, 217, 0.20)',
   borderRadius: '12px',
-  color: '#ffffff'
+  color: '#F8E5D8'
 }
 
 export default function Dashboard() {
@@ -137,7 +137,7 @@ export default function Dashboard() {
       <div className="flex min-h-[60vh] flex-col items-center justify-center">
         <LoaderCircle
           size={40}
-          className="animate-spin text-indigo-400"
+          className="animate-spin text-pink-400"
         />
 
         <p className="mt-4 text-slate-400">
@@ -165,7 +165,7 @@ export default function Dashboard() {
 
         <button
           onClick={loadDashboard}
-          className="mt-5 rounded-xl bg-indigo-600 px-5 py-3 text-white"
+          className="mt-5 rounded-xl bg-pink-600 px-5 py-3 text-white"
         >
           Try again
         </button>
@@ -206,56 +206,56 @@ export default function Dashboard() {
       title: 'Total Leads',
       value: funnel.total_leads || 0,
       icon: Users,
-      color: '#818cf8',
+      color: '#F9AFAF',
       description: 'All recorded leads'
     },
     {
       title: 'Qualified Leads',
       value: funnel.qualified_leads || 0,
       icon: UserCheck,
-      color: '#38bdf8',
+      color: '#A7C4D9',
       description: 'Lead score of 70 or above'
     },
     {
       title: 'Converted Leads',
       value: funnel.converted_leads || 0,
       icon: Target,
-      color: '#22c55e',
+      color: '#8FB8A6',
       description: 'Consultation conversions'
     },
     {
       title: 'Conversion Rate',
       value: `${Number(funnel.conversion_rate || 0).toFixed(1)}%`,
       icon: Activity,
-      color: '#a855f7',
+      color: '#4B79A1',
       description: 'Converted leads / total leads'
     },
     {
       title: 'Appointments',
       value: appointments.confirmed || 0,
       icon: Calendar,
-      color: '#f59e0b',
+      color: '#F8E5D8',
       description: 'Confirmed consultations'
     },
     {
       title: 'Follow-ups Sent',
       value: followups.sent || 0,
       icon: Mail,
-      color: '#14b8a6',
+      color: '#6FADA7',
       description: 'Email provider accepted'
     },
     {
       title: 'Average AI Latency',
       value: `${(Number(performance.average_latency_ms || 0) / 1000).toFixed(2)}s`,
       icon: Clock,
-      color: '#38bdf8',
+      color: '#A7C4D9',
       description: 'Logged AI response time'
     },
     {
       title: 'Estimated AI Cost',
       value: `$${Number(economics.known_estimated_cost_usd || 0).toFixed(5)}`,
       icon: DollarSign,
-      color: '#22c55e',
+      color: '#8FB8A6',
       description: 'Known logged model costs'
     }
   ]
@@ -267,7 +267,7 @@ export default function Dashboard() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-indigo-400">
+          <p className="text-sm font-medium text-pink-400">
             SALES INTELLIGENCE
           </p>
 
@@ -291,12 +291,12 @@ export default function Dashboard() {
 
       {/* Data mode */}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pink-500/20 bg-pink-500/5 p-4">
         <div className="flex items-center gap-3">
-          <Bot size={22} className="text-indigo-400" />
+          <Bot size={22} className="text-pink-400" />
 
           <div>
-            <p className="text-sm font-semibold text-indigo-300">
+            <p className="text-sm font-semibold text-pink-300">
               Demonstration Workspace
             </p>
 
@@ -313,7 +313,7 @@ export default function Dashboard() {
             type="checkbox"
             checked={includeTest}
             onChange={(e) => setIncludeTest(e.target.checked)}
-            className="accent-indigo-500"
+            className="accent-pink-500"
           />
           Include test data
         </label>
@@ -399,21 +399,21 @@ export default function Dashboard() {
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={followupData}>
               <CartesianGrid
-                stroke="#1e293b"
+                stroke="rgba(167, 196, 217, 0.12)"
                 strokeDasharray="3 3"
                 vertical={false}
               />
 
               <XAxis
                 dataKey="name"
-                stroke="#94a3b8"
+                stroke="#A7C4D9"
                 fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
 
               <YAxis
-                stroke="#94a3b8"
+                stroke="#A7C4D9"
                 allowDecimals={false}
                 tickLine={false}
                 axisLine={false}
@@ -421,7 +421,7 @@ export default function Dashboard() {
 
               <Tooltip
                 contentStyle={tooltipStyle}
-                cursor={{ fill: '#ffffff08' }}
+                cursor={{ fill: 'rgba(167, 196, 217, 0.08)' }}
               />
 
               <Bar
@@ -434,10 +434,10 @@ export default function Dashboard() {
                   <Cell
                     key={item.name}
                     fill={[
-                      '#6366f1',
-                      '#22c55e',
-                      '#64748b',
-                      '#ef4444'
+                      '#F9AFAF',
+                      '#8FB8A6',
+                      '#A7C4D9',
+                      '#D88D91'
                     ][index]}
                   />
                 ))}
@@ -460,19 +460,19 @@ export default function Dashboard() {
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={intentData}>
                 <CartesianGrid
-                  stroke="#1e293b"
+                  stroke="rgba(167, 196, 217, 0.12)"
                   strokeDasharray="3 3"
                   vertical={false}
                 />
 
                 <XAxis
                   dataKey="name"
-                  stroke="#94a3b8"
+                  stroke="#A7C4D9"
                   fontSize={12}
                 />
 
                 <YAxis
-                  stroke="#94a3b8"
+                  stroke="#A7C4D9"
                   allowDecimals={false}
                 />
 
@@ -481,7 +481,7 @@ export default function Dashboard() {
                 <Bar
                   dataKey="value"
                   name="Customers"
-                  fill="#818cf8"
+                  fill="#F9AFAF"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={50}
                 />

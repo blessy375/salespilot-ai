@@ -40,7 +40,7 @@ export default function DashboardLayout({
   )
 
   return (
-    <div className="min-h-screen bg-[#080c14] text-slate-200">
+    <div className="coastal-app-shell min-h-screen text-slate-200">
 
       {sidebarOpen && (
         <div
@@ -53,7 +53,7 @@ export default function DashboardLayout({
 
       <aside className={`
         fixed inset-y-0 left-0 z-40 flex w-64 flex-col
-        border-r border-white/10 bg-[#0d121e]
+        border-r border-white/10 bg-[var(--surface-nav)]
         transition-transform duration-300
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:translate-x-0
@@ -61,7 +61,7 @@ export default function DashboardLayout({
 
         <div className="flex items-center gap-3 border-b border-white/10 p-6">
 
-          <div className="rounded-xl bg-indigo-600 p-2.5 shadow-lg shadow-indigo-600/20">
+          <div className="coastal-brand-mark rounded-xl p-2.5">
             <Zap size={24} className="text-white" />
           </div>
 
@@ -105,7 +105,7 @@ export default function DashboardLayout({
                   flex w-full items-center gap-3 rounded-xl
                   px-4 py-3 text-left text-sm transition-all
                   ${active
-                    ? 'bg-indigo-500/15 text-indigo-300'
+                    ? 'coastal-nav-item-active bg-pink-500/15 text-pink-300'
                     : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }
                 `}
@@ -120,8 +120,8 @@ export default function DashboardLayout({
 
         <div className="border-t border-white/10 p-4">
 
-          <div className="mb-4 rounded-xl border border-indigo-500/15 bg-indigo-500/5 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-indigo-300">
+          <div className="coastal-engine-banner mb-4 rounded-xl border border-pink-500/15 bg-pink-500/5 p-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-pink-300">
               <Bot size={17} />
               AI Sales Engine
             </div>
@@ -151,7 +151,7 @@ export default function DashboardLayout({
 
       <main className="min-h-screen lg:ml-64">
 
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#080c14]/85 px-6 py-5 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[var(--surface-nav)] px-6 py-5 backdrop-blur-xl">
 
           <div className="flex items-center gap-4">
 
@@ -177,11 +177,11 @@ export default function DashboardLayout({
 
           <div className="flex items-center gap-3">
 
-            <span className="hidden rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-300 sm:block">
+            <span className="hidden rounded-full border border-pink-500/20 bg-pink-500/10 px-3 py-1.5 text-xs text-pink-300 sm:block">
               Demo Mode
             </span>
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-semibold text-white">
+            <div className="coastal-user-avatar flex h-10 w-10 items-center justify-center rounded-full font-semibold text-white">
               A
             </div>
 

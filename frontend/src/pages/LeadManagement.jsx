@@ -19,7 +19,7 @@ import { getLeads, getConversations } from '../services/api'
 const statusColors = {
   new: 'bg-slate-500/10 text-slate-300',
   contacted: 'bg-blue-500/10 text-blue-300',
-  qualified: 'bg-indigo-500/10 text-indigo-300',
+  qualified: 'bg-pink-500/10 text-pink-300',
   negotiation: 'bg-amber-500/10 text-amber-300',
   converted: 'bg-green-500/10 text-green-300',
   lost: 'bg-red-500/10 text-red-300',
@@ -181,7 +181,7 @@ export default function LeadManagement({ onNavigate }) {
       label: 'Total Leads',
       value: leads.length,
       icon: Users,
-      color: 'text-indigo-400'
+      color: 'text-pink-400'
     },
     {
       label: 'Qualified Status',
@@ -216,7 +216,7 @@ export default function LeadManagement({ onNavigate }) {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-indigo-400">
+          <p className="text-sm font-medium text-pink-400">
             CUSTOMER RELATIONSHIP MANAGEMENT
           </p>
 
@@ -248,7 +248,7 @@ export default function LeadManagement({ onNavigate }) {
         {stats.map(({ label, value, icon: Icon, color }) => (
           <div
             key={label}
-            className="rounded-2xl border border-white/10 bg-[#111827]/80 p-5"
+            className="rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5"
           >
             <Icon size={23} className={color} />
 
@@ -265,7 +265,7 @@ export default function LeadManagement({ onNavigate }) {
 
       {/* Lead table */}
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]/80">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--surface-glass)]">
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-5">
           <div>
@@ -279,7 +279,7 @@ export default function LeadManagement({ onNavigate }) {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#080c14] px-3">
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[var(--surface-input)] px-3">
               <Search size={17} className="text-slate-500" />
 
               <input
@@ -293,7 +293,7 @@ export default function LeadManagement({ onNavigate }) {
             <select
               value={status}
               onChange={event => setStatus(event.target.value)}
-              className="rounded-xl border border-white/10 bg-[#080c14] px-4 py-3 text-sm capitalize text-slate-300 outline-none"
+              className="rounded-xl border border-white/10 bg-[var(--surface-input)] px-4 py-3 text-sm capitalize text-slate-300 outline-none"
             >
               {statuses.map(item => (
                 <option key={item} value={item}>
@@ -310,7 +310,7 @@ export default function LeadManagement({ onNavigate }) {
           <div className="flex justify-center p-16">
             <LoaderCircle
               size={32}
-              className="animate-spin text-indigo-400"
+              className="animate-spin text-pink-400"
             />
           </div>
         ) : error ? (
@@ -348,7 +348,7 @@ export default function LeadManagement({ onNavigate }) {
                   >
                     <td className="px-5 py-5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 font-semibold text-indigo-300">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-500/10 font-semibold text-pink-300">
                           {(lead.name || 'C')
                             .charAt(0)
                             .toUpperCase()}
@@ -391,7 +391,7 @@ export default function LeadManagement({ onNavigate }) {
                     <td className="px-5 py-5">
                       <button
                         onClick={() => setSelectedLead(lead)}
-                        className="flex items-center gap-1 rounded-lg bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
+                        className="flex items-center gap-1 rounded-lg bg-pink-500/10 px-3 py-2 text-xs font-medium text-pink-300 hover:bg-pink-500/20"
                       >
                         View Profile
                         <ArrowUpRight size={14} />
@@ -426,7 +426,7 @@ export default function LeadManagement({ onNavigate }) {
             onClick={() => setSelectedLead(null)}
           />
 
-          <aside className="relative h-full w-full max-w-xl overflow-y-auto border-l border-white/10 bg-[#0d121e] p-6 shadow-2xl">
+          <aside className="relative h-full w-full max-w-xl overflow-y-auto border-l border-white/10 bg-[var(--surface-nav)] p-6 shadow-2xl">
 
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-white">
@@ -442,12 +442,12 @@ export default function LeadManagement({ onNavigate }) {
               </button>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-[#111827] p-5">
+            <div className="mt-6 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
               <div className="flex items-center gap-4">
-                <div className="rounded-xl bg-indigo-500/15 p-4">
+                <div className="rounded-xl bg-pink-500/15 p-4">
                   <Building2
                     size={26}
-                    className="text-indigo-400"
+                    className="text-pink-400"
                   />
                 </div>
 
@@ -532,7 +532,7 @@ export default function LeadManagement({ onNavigate }) {
 
             {/* AI summary */}
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-[#111827] p-5">
+            <div className="mt-6 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
               <h3 className="font-semibold text-white">
                 AI Conversation Summary
               </h3>
@@ -545,7 +545,7 @@ export default function LeadManagement({ onNavigate }) {
 
             {/* Objections */}
 
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#111827] p-5">
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
               <h3 className="font-semibold text-white">
                 Customer Objections
               </h3>
@@ -588,11 +588,11 @@ export default function LeadManagement({ onNavigate }) {
 
             {/* Conversation history */}
 
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#111827] p-5">
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
               <div className="flex items-center gap-2">
                 <MessageSquare
                   size={18}
-                  className="text-indigo-400"
+                  className="text-pink-400"
                 />
 
                 <h3 className="font-semibold text-white">
@@ -604,7 +604,7 @@ export default function LeadManagement({ onNavigate }) {
                 {historyLoading ? (
                   <LoaderCircle
                     size={24}
-                    className="animate-spin text-indigo-400"
+                    className="animate-spin text-pink-400"
                   />
                 ) : historyError ? (
                   <p className="text-sm text-red-400">
@@ -620,11 +620,11 @@ export default function LeadManagement({ onNavigate }) {
                       key={item.id || index}
                       className={`rounded-xl p-4 ${
                         item.role === 'user'
-                          ? 'bg-indigo-500/10'
+                          ? 'bg-pink-500/10'
                           : 'bg-white/5'
                       }`}
                     >
-                      <p className="text-xs font-semibold text-indigo-300">
+                      <p className="text-xs font-semibold text-pink-300">
                         {item.role === 'user'
                           ? 'Customer'
                           : 'SalesPilot AI'}
@@ -648,7 +648,7 @@ export default function LeadManagement({ onNavigate }) {
                 setSelectedLead(null)
                 onNavigate('agent')
               }}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-4 text-sm font-semibold text-white hover:bg-indigo-500"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-pink-600 px-5 py-4 text-sm font-semibold text-white hover:bg-pink-500"
             >
               <MessageSquare size={18} />
               Open AI Sales Agent

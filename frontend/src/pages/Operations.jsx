@@ -153,11 +153,11 @@ function MetricCard({
   label,
   value,
   icon: Icon,
-  color = 'text-indigo-400',
+  color = 'text-pink-400',
   description
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#111827]/80 p-5">
+    <div className="rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
       <Icon size={23} className={color} />
 
@@ -222,7 +222,7 @@ function DataTable({ columns, records, onSelect }) {
 
                 <button
                   onClick={() => onSelect(record)}
-                  className="rounded-lg bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
+                  className="rounded-lg bg-pink-500/10 px-3 py-2 text-xs font-medium text-pink-300 hover:bg-pink-500/20"
                 >
                   View Details
                 </button>
@@ -835,7 +835,7 @@ export default function Operations({ page }) {
 
         <div>
 
-          <p className="text-sm font-medium text-indigo-400">
+          <p className="text-sm font-medium text-pink-400">
             {config.category}
           </p>
 
@@ -843,7 +843,7 @@ export default function Operations({ page }) {
 
             <PageIcon
               size={30}
-              className="text-indigo-400"
+              className="text-pink-400"
             />
 
             <h1 className="text-3xl font-bold text-white">
@@ -876,7 +876,7 @@ export default function Operations({ page }) {
             <button
               disabled={loading || actionLoading}
               onClick={() => executeAction(processFollowUps)}
-              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-medium text-white hover:bg-indigo-500"
+              className="flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-3 text-sm font-medium text-white hover:bg-pink-500"
             >
               {actionLoading
                 ? <LoaderCircle size={16} className="animate-spin" />
@@ -892,7 +892,7 @@ export default function Operations({ page }) {
               <button
                 disabled={loading || actionLoading}
                 onClick={() => executeAction(generateReport)}
-                className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-medium text-white hover:bg-indigo-500"
+                className="flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-3 text-sm font-medium text-white hover:bg-pink-500"
               >
                 <FileText size={16} />
                 Generate Report
@@ -916,7 +916,7 @@ export default function Operations({ page }) {
 
       {/* Demonstration disclosure */}
 
-      <div className="rounded-xl border border-indigo-500/15 bg-indigo-500/5 p-4 text-sm text-indigo-300">
+      <div className="rounded-xl border border-pink-500/15 bg-pink-500/5 p-4 text-sm text-pink-300">
         Demonstration workspace. Calendar bookings and email
         operations are restricted to the configured test environment.
         Conversion represents a confirmed consultation, not revenue.
@@ -942,7 +942,7 @@ export default function Operations({ page }) {
         <div className="flex justify-center p-20">
           <LoaderCircle
             size={35}
-            className="animate-spin text-indigo-400"
+            className="animate-spin text-pink-400"
           />
         </div>
       ) : (
@@ -962,7 +962,7 @@ export default function Operations({ page }) {
 
             <div className="grid gap-4 lg:grid-cols-2">
 
-              <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+              <div className="rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                 <h2 className="font-semibold text-white">
                   Model Usage
@@ -983,7 +983,7 @@ export default function Operations({ page }) {
                         {model}
                       </span>
 
-                      <span className="text-sm font-semibold text-indigo-300">
+                      <span className="text-sm font-semibold text-pink-300">
                         {typeof count === 'object'
                           ? JSON.stringify(count)
                           : count}
@@ -997,7 +997,7 @@ export default function Operations({ page }) {
 
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+              <div className="rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                 <h2 className="font-semibold text-white">
                   Unit Economics
@@ -1062,7 +1062,7 @@ export default function Operations({ page }) {
 
           {/* Records table */}
 
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]/80">
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--surface-glass)]">
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-5">
 
@@ -1080,7 +1080,7 @@ export default function Operations({ page }) {
 
               <div className="flex flex-wrap gap-3">
 
-                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#080c14] px-3">
+                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[var(--surface-input)] px-3">
 
                   <Search size={17} className="text-slate-500" />
 
@@ -1096,7 +1096,7 @@ export default function Operations({ page }) {
                 <select
                   value={filter}
                   onChange={event => setFilter(event.target.value)}
-                  className="rounded-xl border border-white/10 bg-[#080c14] px-4 py-3 text-sm capitalize text-slate-300 outline-none"
+                  className="rounded-xl border border-white/10 bg-[var(--surface-input)] px-4 py-3 text-sm capitalize text-slate-300 outline-none"
                 >
 
                   <option value="all">
@@ -1137,7 +1137,7 @@ export default function Operations({ page }) {
             onClick={() => setSelected(null)}
           />
 
-          <aside className="relative h-full w-full max-w-2xl overflow-y-auto border-l border-white/10 bg-[#0d121e] p-6 shadow-2xl">
+          <aside className="relative h-full w-full max-w-2xl overflow-y-auto border-l border-white/10 bg-[var(--surface-nav)] p-6 shadow-2xl">
 
             <div className="flex items-center justify-between">
 
@@ -1163,7 +1163,7 @@ export default function Operations({ page }) {
 
             {selected.lead_id && (
 
-              <div className="mt-5 rounded-xl border border-white/10 bg-[#111827] p-5">
+              <div className="mt-5 rounded-xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                 <h3 className="font-semibold text-white">
                   {customerName(selected.lead_id)}
@@ -1183,7 +1183,7 @@ export default function Operations({ page }) {
 
               <>
 
-                <div className="mt-5 rounded-2xl border border-white/10 bg-[#111827] p-5">
+                <div className="mt-5 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                   <h3 className="font-semibold text-white">
                     Management Report
@@ -1196,7 +1196,7 @@ export default function Operations({ page }) {
 
                 </div>
 
-                <div className="mt-5 rounded-2xl border border-white/10 bg-[#111827] p-5">
+                <div className="mt-5 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                   <h3 className="font-semibold text-white">
                     Actionable Recommendations
@@ -1211,7 +1211,7 @@ export default function Operations({ page }) {
 
                       <div
                         key={index}
-                        className="rounded-xl bg-indigo-500/10 p-4 text-sm text-indigo-200"
+                        className="rounded-xl bg-pink-500/10 p-4 text-sm text-pink-200"
                       >
 
                         {index + 1}. {
@@ -1236,7 +1236,7 @@ export default function Operations({ page }) {
 
             {page === 'followups' && selected.message && (
 
-              <div className="mt-5 rounded-2xl border border-white/10 bg-[#111827] p-5">
+              <div className="mt-5 rounded-2xl border border-white/10 bg-[var(--surface-glass)] p-5">
 
                 <h3 className="font-semibold text-white">
                   Generated Email Message
@@ -1260,7 +1260,7 @@ export default function Operations({ page }) {
                   href="https://calendar.google.com/calendar/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 p-4 text-sm font-medium text-white hover:bg-indigo-500"
+                  className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-pink-600 p-4 text-sm font-medium text-white hover:bg-pink-500"
                 >
 
                   <ExternalLink size={16} />

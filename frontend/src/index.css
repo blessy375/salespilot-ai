@@ -1,12 +1,59 @@
 @import "tailwindcss";
 
+@theme {
+  --color-black: #0B1628;
+  --color-white: #F8E5D8;
+  --color-pink-50: #FFF4F2;
+  --color-pink-100: #FFE2DF;
+  --color-pink-200: #FBCBC7;
+  --color-pink-300: #F9AFAF;
+  --color-pink-400: #F9AFAF;
+  --color-pink-500: #F9AFAF;
+  --color-pink-600: #F9AFAF;
+  --color-pink-700: #E88F95;
+  --color-pink-800: #C96F7A;
+  --color-pink-900: #A55262;
+  --color-pink-950: #713A4B;
+  --color-slate-50: #FAF4F0;
+  --color-slate-100: #F8E5D8;
+  --color-slate-200: #E6D9D4;
+  --color-slate-300: #C5D8E5;
+  --color-slate-400: #A7C4D9;
+  --color-slate-500: #7898B3;
+  --color-slate-600: #587894;
+  --color-slate-700: #34516F;
+  --color-slate-800: #203A59;
+  --color-slate-900: #132642;
+  --color-slate-950: #0B1628;
+}
+
 :root {
   font-family: 'Inter', system-ui, sans-serif;
-  color: #e2e8f0;
-  background: #080c14;
+  color: var(--text-primary);
+  background: var(--canvas-deep);
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+
+  --deep-blue: #1E3A5F;
+  --canvas-deep: #0B1628;
+  --canvas-midnight: #132642;
+  --accent-pink: #F9AFAF;
+  --accent-blue: #A7C4D9;
+  --text-primary: #F8E5D8;
+  --text-secondary: #A7C4D9;
+  --text-muted: rgba(167, 196, 217, 0.65);
+  --border-subtle: rgba(167, 196, 217, 0.16);
+  --border-row: rgba(167, 196, 217, 0.10);
+  --surface-nav: rgba(11, 22, 40, 0.72);
+  --surface-glass: rgba(30, 58, 95, 0.42);
+  --surface-message: rgba(19, 38, 66, 0.82);
+  --surface-accent: rgba(30, 58, 95, 0.50);
+  --surface-input: rgba(11, 22, 40, 0.55);
+  --surface-button: rgba(30, 58, 95, 0.55);
+  --surface-button-hover: rgba(30, 58, 95, 0.85);
+  --shadow-coastal: 0 12px 32px rgba(7, 15, 29, 0.35);
 }
 
 * {
@@ -17,6 +64,12 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(249, 175, 175, 0.08), transparent 38%),
+    radial-gradient(circle at 100% 100%, rgba(167, 196, 217, 0.10), transparent 42%),
+    linear-gradient(155deg, #0B1628 0%, #132642 50%, #1E3A5F 100%);
+  background-attachment: fixed;
 }
 
 button {
@@ -28,17 +81,144 @@ button:disabled {
   opacity: 0.5;
 }
 
+input:not([type="checkbox"]):not([class~="bg-transparent"]),
+textarea,
+select {
+  color: var(--text-primary);
+  background-color: var(--surface-input);
+  border-color: var(--border-subtle);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(167, 196, 217, 0.50);
+}
+
+input:not([type="checkbox"]):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent-pink);
+  box-shadow: 0 0 0 3px rgba(249, 175, 175, 0.18);
+}
+
+option {
+  color: var(--text-primary);
+  background-color: var(--canvas-midnight);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--accent-pink);
+}
+
+[class~="bg-[var(--surface-glass)]"] {
+  background-color: var(--surface-glass);
+  border-color: var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-coastal);
+  backdrop-filter: blur(16px);
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+[class~="bg-[var(--surface-glass)]"]:hover {
+  border-color: rgba(249, 175, 175, 0.38);
+  transform: translateY(-2px);
+}
+
+[class~="bg-[var(--surface-nav)]"] {
+  background-color: var(--surface-nav);
+  border-color: var(--border-subtle);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+[class~="bg-[var(--surface-input)]"] {
+  background-color: var(--surface-input);
+}
+
+[class~="bg-[var(--surface-message)]"] {
+  background-color: var(--surface-message);
+}
+
+[class~="border-white/10"] {
+  border-color: var(--border-subtle);
+}
+
+[class~="border-white/5"] {
+  border-color: var(--border-row);
+}
+
+[class~="bg-white/5"] {
+  background-color: var(--surface-button);
+}
+
+[class~="bg-white/[0.02]"] {
+  background-color: rgba(167, 196, 217, 0.06);
+}
+
+[class~="hover:bg-white/5"]:hover,
+[class~="hover:bg-white/10"]:hover {
+  background-color: var(--surface-button-hover);
+}
+
+[class~="hover:bg-white/[0.03]"]:hover {
+  background-color: rgba(167, 196, 217, 0.06);
+}
+
+[class~="bg-pink-500/5"] {
+  background-color: rgba(30, 58, 95, 0.50);
+}
+
+[class~="bg-pink-500/10"] {
+  background-color: rgba(249, 175, 175, 0.12);
+}
+
+[class~="border-pink-500/15"],
+[class~="border-pink-500/20"] {
+  border-color: rgba(249, 175, 175, 0.22);
+}
+
+[class~="bg-pink-600"][class~="text-white"] {
+  color: var(--canvas-deep);
+}
+
+[class~="hover:bg-pink-500"]:hover {
+  background-color: #E88F95;
+}
+
+.coastal-app-shell {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.coastal-brand-mark,
+.coastal-user-avatar {
+  background: linear-gradient(135deg, #1E3A5F 0%, #F9AFAF 100%);
+  color: var(--text-primary);
+  box-shadow: 0 0 22px rgba(249, 175, 175, 0.25);
+}
+
+.coastal-nav-item-active {
+  border: 1px solid rgba(249, 175, 175, 0.25);
+  background: rgba(249, 175, 175, 0.14);
+  color: var(--text-primary);
+}
+
+.coastal-engine-banner {
+  background: var(--surface-accent);
+  border: 1px solid rgba(249, 175, 175, 0.22);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgba(167, 196, 217, 0.32);
   border-radius: 10px;
 }
 
 ::selection {
-  background: #6366f1;
-  color: white;
+  background: var(--accent-pink);
+  color: var(--canvas-deep);
 }
